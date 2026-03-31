@@ -1,0 +1,600 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FerryOps — Operations & Passenger Management</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:#0f1117;color:#e8eaf0;font-size:13px}
+:root{
+  --bg0:#0f1117;--bg1:#181c27;--bg2:#1e2336;--bg3:#252b40;
+  --border:#2e3555;--text1:#e8eaf0;--text2:#9ba3c0;--text3:#5c6480;
+  --blue:#4a7cff;--teal:#1db886;--amber:#f5a623;--red:#e84545;--purple:#9b72ff;
+}
+#app{display:flex;flex-direction:column;min-height:100vh}
+.topbar{background:var(--bg1);border-bottom:1px solid var(--border);padding:10px 20px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:50}
+.topbar-logo{font-size:15px;font-weight:600;display:flex;align-items:center;gap:8px}
+.logo-icon{width:26px;height:26px;background:var(--blue);border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;color:#fff}
+.topbar-right{display:flex;align-items:center;gap:14px;color:var(--text2);font-size:12px}
+.live-dot{width:7px;height:7px;border-radius:50%;background:var(--teal);display:inline-block;margin-right:4px;animation:pulse 1.8s infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
+.badge{padding:2px 8px;border-radius:20px;font-size:11px;font-weight:500}
+.badge-teal{background:#0d3d2e;color:var(--teal)}
+.badge-amber{background:#3d2e0d;color:var(--amber)}
+.badge-red{background:#3d0d0d;color:var(--red)}
+.badge-blue{background:#0d1f3d;color:var(--blue)}
+.badge-purple{background:#1e1040;color:var(--purple)}
+.layout{display:flex;flex:1}
+.sidebar{width:190px;background:var(--bg1);border-right:1px solid var(--border);padding:14px 0;flex-shrink:0;position:sticky;top:49px;height:calc(100vh - 49px);overflow-y:auto}
+.nav-section{font-size:10px;font-weight:600;color:var(--text3);padding:10px 18px 4px;text-transform:uppercase;letter-spacing:.07em}
+.nav-item{padding:9px 18px;cursor:pointer;color:var(--text2);display:flex;align-items:center;gap:9px;border-left:2px solid transparent;transition:all .15s;font-size:13px}
+.nav-item:hover{background:var(--bg2);color:var(--text1)}
+.nav-item.active{background:var(--bg2);color:var(--blue);border-left-color:var(--blue)}
+.nav-badge{margin-left:auto;background:#3d0d0d;color:var(--red);font-size:10px;padding:1px 6px;border-radius:20px}
+.main{flex:1;padding:20px;overflow:auto}
+.page{display:none}
+.page.active{display:block}
+.section-title{font-size:14px;font-weight:600;color:var(--text1);margin-bottom:14px}
+.stats-row{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:18px}
+.stat-card{background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:14px 16px}
+.stat-label{font-size:11px;color:var(--text3);margin-bottom:5px;text-transform:uppercase;letter-spacing:.05em}
+.stat-val{font-size:24px;font-weight:600;color:var(--text1);line-height:1}
+.stat-sub{font-size:11px;color:var(--text2);margin-top:4px}
+.stat-up{color:var(--teal)}
+.stat-down{color:var(--red)}
+.two-col{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:18px}
+.card{background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:16px}
+.ferry-list{display:flex;flex-direction:column;gap:8px}
+.ferry-row{display:flex;align-items:center;justify-content:space-between;padding:10px 13px;background:var(--bg3);border-radius:7px;border:1px solid var(--border)}
+.ferry-name{font-weight:600;font-size:13px;color:var(--text1)}
+.ferry-route{font-size:11px;color:var(--text2);margin-top:1px}
+.ferry-info{display:flex;align-items:center;gap:10px}
+.cap-bar-wrap{width:70px}
+.cap-bar-bg{height:5px;background:var(--bg0);border-radius:3px}
+.cap-bar-fill{height:5px;border-radius:3px;transition:width .3s}
+.cap-pct{font-size:11px;color:var(--text2);min-width:30px;text-align:right}
+.alert-list{display:flex;flex-direction:column;gap:8px}
+.alert-row{padding:10px 13px;background:var(--bg3);border-radius:7px;border-left:3px solid}
+.alert-title{font-size:12px;font-weight:600}
+.alert-body{font-size:11px;color:var(--text2);margin-top:3px;line-height:1.5}
+.alert-time{font-size:10px;color:var(--text3);margin-top:4px}
+.table-wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:12px}
+th{background:var(--bg3);color:var(--text2);font-weight:600;padding:9px 13px;text-align:left;border-bottom:1px solid var(--border);white-space:nowrap}
+td{padding:9px 13px;border-bottom:1px solid var(--border);color:var(--text2);white-space:nowrap}
+td:first-child{color:var(--text1);font-weight:500}
+tr:last-child td{border-bottom:none}
+tr:hover td{background:var(--bg3)}
+.map-placeholder{background:var(--bg3);border-radius:10px;border:1px solid var(--border);height:210px;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:8px;color:var(--text3);margin-bottom:18px;position:relative;overflow:hidden}
+.map-grid{position:absolute;inset:0;opacity:.12;background-image:linear-gradient(var(--border) 1px,transparent 1px),linear-gradient(90deg,var(--border) 1px,transparent 1px);background-size:26px 26px}
+.map-dot{position:absolute;width:11px;height:11px;border-radius:50%;border:2px solid}
+.map-label{position:absolute;font-size:10px;color:var(--text2)}
+.btn{padding:7px 14px;border-radius:7px;border:1px solid var(--border);background:var(--bg3);color:var(--text1);cursor:pointer;font-size:12px;transition:all .15s;font-family:inherit}
+.btn:hover{background:var(--bg2);border-color:var(--blue);color:var(--blue)}
+.btn-primary{background:var(--blue);border-color:var(--blue);color:#fff;font-weight:500}
+.btn-primary:hover{background:#3a6ce8;border-color:#3a6ce8;color:#fff}
+.btn-sm{padding:5px 11px;font-size:11px}
+.btn-danger{background:#3d0d0d;border-color:var(--red);color:var(--red)}
+.btn-danger:hover{background:#4d1010}
+.form-row{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px}
+.form-group{display:flex;flex-direction:column;gap:5px;margin-bottom:10px}
+.form-label{font-size:11px;color:var(--text2);font-weight:500}
+.form-input{background:var(--bg3);border:1px solid var(--border);border-radius:7px;color:var(--text1);padding:8px 11px;font-size:12px;outline:none;font-family:inherit;transition:border-color .15s}
+.form-input:focus{border-color:var(--blue)}
+.form-input::placeholder{color:var(--text3)}
+select.form-input{cursor:pointer}
+.modal-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:200;align-items:center;justify-content:center}
+.modal-overlay.open{display:flex}
+.modal{background:var(--bg2);border:1px solid var(--border);border-radius:12px;padding:22px;width:420px;max-width:95vw}
+.modal-title{font-size:15px;font-weight:600;margin-bottom:16px;color:var(--text1)}
+.modal-footer{display:flex;gap:8px;justify-content:flex-end;margin-top:16px}
+.tab-bar{display:flex;gap:4px;margin-bottom:14px;border-bottom:1px solid var(--border);padding-bottom:0}
+.tab{padding:7px 14px;cursor:pointer;font-size:12px;color:var(--text2);border-bottom:2px solid transparent;margin-bottom:-1px;transition:all .15s}
+.tab.active{color:var(--blue);border-bottom-color:var(--blue)}
+.tab:hover{color:var(--text1)}
+.analytics-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.mini-bar-row{display:flex;align-items:center;gap:8px;margin-bottom:7px}
+.mini-bar-label{width:90px;font-size:11px;color:var(--text2);flex-shrink:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mini-bar-bg{flex:1;height:6px;background:var(--bg0);border-radius:3px}
+.mini-bar-fill{height:6px;border-radius:3px}
+.mini-bar-val{font-size:11px;color:var(--text2);width:30px;text-align:right}
+.sparkline-wrap{display:flex;align-items:flex-end;gap:4px;height:60px;margin-top:10px}
+.spark-bar{flex:1;border-radius:3px 3px 0 0;min-height:4px;background:var(--blue)}
+.user-row{display:flex;align-items:center;gap:12px;padding:10px 13px;background:var(--bg3);border-radius:7px;border:1px solid var(--border);margin-bottom:7px}
+.avatar{width:32px;height:32px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;flex-shrink:0}
+.user-name{font-size:13px;font-weight:600;color:var(--text1)}
+.user-meta{font-size:11px;color:var(--text2)}
+.booking-row{display:flex;align-items:center;justify-content:space-between;padding:10px 13px;background:var(--bg3);border-radius:7px;border:1px solid var(--border);margin-bottom:7px}
+.booking-name{font-size:13px;font-weight:600;color:var(--text1)}
+.booking-id{font-size:10px;color:var(--text3)}
+.booking-detail{font-size:11px;color:var(--text2);margin-top:2px}
+.toggle-wrap{display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid var(--border)}
+.toggle-wrap:last-child{border-bottom:none}
+.toggle{width:36px;height:20px;border-radius:10px;position:relative;cursor:pointer;transition:background .2s;flex-shrink:0}
+.toggle.on{background:var(--blue)}
+.toggle.off{background:var(--bg3);border:1px solid var(--border)}
+.toggle-knob{width:14px;height:14px;border-radius:50%;background:#fff;position:absolute;top:3px;transition:left .2s}
+.toggle.on .toggle-knob{left:18px}
+.toggle.off .toggle-knob{left:3px}
+.search-row{display:flex;gap:8px;align-items:center;margin-bottom:14px}
+.top-link{color:var(--blue);cursor:pointer;font-size:12px;text-decoration:none}
+.top-link:hover{text-decoration:underline}
+.divider{color:var(--text3)}
+@media(max-width:700px){
+  .stats-row{grid-template-columns:1fr 1fr}
+  .two-col,.analytics-grid,.form-row{grid-template-columns:1fr}
+  .sidebar{display:none}
+}
+</style>
+</head>
+<body>
+<div id="app">
+  <div class="topbar">
+    <div class="topbar-logo">
+      <div class="logo-icon">F</div>
+      FerryOps
+    </div>
+    <div class="topbar-right">
+      <span><span class="live-dot"></span>Live</span>
+      <span class="divider">|</span>
+      <span>Port Authority System</span>
+      <span class="divider">|</span>
+      <a class="top-link" onclick="openModal('booking-modal')">+ New Booking</a>
+    </div>
+  </div>
+
+  <div class="layout">
+    <div class="sidebar">
+      <div class="nav-section">Operations</div>
+      <div class="nav-item active" onclick="showPage('dashboard',this)">◉ Dashboard</div>
+      <div class="nav-item" onclick="showPage('fleet',this)">⛴ Fleet</div>
+      <div class="nav-item" onclick="showPage('bookings',this)">🎫 Bookings</div>
+      <div class="nav-section">Management</div>
+      <div class="nav-item" onclick="showPage('analytics',this)">📊 Analytics</div>
+      <div class="nav-item" onclick="showPage('users',this)">👤 Users</div>
+      <div class="nav-item" onclick="showPage('alerts',this)">🔔 Alerts <span class="nav-badge">2</span></div>
+      <div class="nav-section">System</div>
+      <div class="nav-item" onclick="showPage('admin',this)">⚙ Admin</div>
+    </div>
+
+    <div class="main">
+
+      <!-- DASHBOARD -->
+      <div class="page active" id="page-dashboard">
+        <div class="section-title">Operations dashboard</div>
+        <div class="stats-row">
+          <div class="stat-card">
+            <div class="stat-label">Active Ferries</div>
+            <div class="stat-val">8</div>
+            <div class="stat-sub stat-up">↑ 2 vs yesterday</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-label">Today's Passengers</div>
+            <div class="stat-val">3,241</div>
+            <div class="stat-sub stat-up">↑ 12% vs last Mon</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-label">Avg Capacity</div>
+            <div class="stat-val">74%</div>
+            <div class="stat-sub">Peak: 94%</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-label">Active Alerts</div>
+            <div class="stat-val" style="color:var(--amber)">2</div>
+            <div class="stat-sub stat-down">1 critical</div>
+          </div>
+        </div>
+
+        <div class="map-placeholder">
+          <div class="map-grid"></div>
+          <div class="map-dot" style="left:22%;top:42%;border-color:var(--teal);background:var(--bg3)"></div>
+          <div class="map-label" style="left:24%;top:51%">North Pier</div>
+          <div class="map-dot" style="left:72%;top:32%;border-color:var(--teal);background:var(--bg3)"></div>
+          <div class="map-label" style="left:74%;top:41%">East Port</div>
+          <div class="map-dot" style="left:48%;top:65%;border-color:var(--amber);background:var(--bg3)"></div>
+          <div class="map-label" style="left:50%;top:74%">West Bay</div>
+          <div style="position:absolute;left:23%;top:44%;width:50%;height:2px;background:var(--blue);opacity:.35;transform:rotate(-12deg);transform-origin:left center"></div>
+          <div style="position:absolute;left:23%;top:44%;width:30%;height:2px;background:var(--purple);opacity:.35;transform:rotate(26deg);transform-origin:left center"></div>
+          <div style="position:absolute;top:10px;left:14px;font-size:11px;color:var(--text3)">Live route map · 3 terminals · 6 active vessels</div>
+          <div style="position:absolute;bottom:10px;right:14px;font-size:10px;color:var(--text3)">Real map integration: Mapbox / Leaflet</div>
+        </div>
+
+        <div class="two-col">
+          <div class="card">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
+              <div class="section-title" style="margin:0">Active ferries</div>
+              <span class="badge badge-teal">8 online</span>
+            </div>
+            <div class="ferry-list" id="ferry-list-dash"></div>
+          </div>
+          <div class="card">
+            <div class="section-title" style="margin-bottom:12px">Recent alerts</div>
+            <div class="alert-list" id="alert-list-dash"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- FLEET -->
+      <div class="page" id="page-fleet">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px">
+          <div class="section-title" style="margin:0">Fleet management</div>
+          <button class="btn btn-primary btn-sm">+ Add vessel</button>
+        </div>
+        <div class="card">
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Vessel</th><th>Route</th><th>Status</th><th>Capacity</th><th>Passengers</th><th>Load</th><th>ETA</th><th></th>
+                </tr>
+              </thead>
+              <tbody id="fleet-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- BOOKINGS -->
+      <div class="page" id="page-bookings">
+        <div class="search-row">
+          <div class="section-title" style="margin:0;flex:1">Passenger bookings</div>
+          <input class="form-input" placeholder="Search name or ID..." style="width:200px" oninput="filterBookings(this.value)">
+          <button class="btn btn-primary btn-sm" onclick="openModal('booking-modal')">+ New booking</button>
+        </div>
+        <div class="tab-bar">
+          <div class="tab active" onclick="filterByStatus('all',this)">All</div>
+          <div class="tab" onclick="filterByStatus('Confirmed',this)">Confirmed</div>
+          <div class="tab" onclick="filterByStatus('Pending',this)">Pending</div>
+          <div class="tab" onclick="filterByStatus('Cancelled',this)">Cancelled</div>
+        </div>
+        <div id="booking-list"></div>
+      </div>
+
+      <!-- ANALYTICS -->
+      <div class="page" id="page-analytics">
+        <div class="section-title">Analytics overview</div>
+        <div class="stats-row" style="margin-bottom:16px">
+          <div class="stat-card"><div class="stat-label">Revenue (MTD)</div><div class="stat-val">₹4.2L</div><div class="stat-sub stat-up">↑ 8% vs last month</div></div>
+          <div class="stat-card"><div class="stat-label">Total trips</div><div class="stat-val">1,024</div><div class="stat-sub">This month</div></div>
+          <div class="stat-card"><div class="stat-label">On-time rate</div><div class="stat-val">91%</div><div class="stat-sub stat-up">Target: 90%</div></div>
+          <div class="stat-card"><div class="stat-label">Avg load factor</div><div class="stat-val">71%</div><div class="stat-sub stat-down">↓ 2% vs last month</div></div>
+        </div>
+        <div class="analytics-grid">
+          <div class="card">
+            <div style="font-size:12px;font-weight:600;color:var(--text2)">Passengers per day — this week</div>
+            <div class="sparkline-wrap" id="sparkline"></div>
+            <div style="display:flex;justify-content:space-between;margin-top:4px">
+              <span style="font-size:10px;color:var(--text3)">Mon</span>
+              <span style="font-size:10px;color:var(--text3)">Tue</span>
+              <span style="font-size:10px;color:var(--text3)">Wed</span>
+              <span style="font-size:10px;color:var(--text3)">Thu</span>
+              <span style="font-size:10px;color:var(--text3)">Fri</span>
+              <span style="font-size:10px;color:var(--text3)">Sat</span>
+              <span style="font-size:10px;color:var(--text3)">Sun</span>
+            </div>
+          </div>
+          <div class="card">
+            <div style="font-size:12px;font-weight:600;color:var(--text2);margin-bottom:10px">Capacity utilisation by route</div>
+            <div id="route-bars"></div>
+          </div>
+          <div class="card">
+            <div style="font-size:12px;font-weight:600;color:var(--text2);margin-bottom:10px">Bookings by ticket type</div>
+            <div id="ticket-bars"></div>
+          </div>
+          <div class="card">
+            <div style="font-size:12px;font-weight:600;color:var(--text2);margin-bottom:10px">Incidents this month</div>
+            <div id="incident-list"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- USERS -->
+      <div class="page" id="page-users">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px">
+          <div class="section-title" style="margin:0">User management</div>
+          <button class="btn btn-primary btn-sm" onclick="openModal('user-modal')">+ Invite user</button>
+        </div>
+        <div id="user-list"></div>
+      </div>
+
+      <!-- ALERTS -->
+      <div class="page" id="page-alerts">
+        <div class="section-title">System alerts</div>
+        <div id="alert-full-list"></div>
+      </div>
+
+      <!-- ADMIN -->
+      <div class="page" id="page-admin">
+        <div class="section-title">Admin panel</div>
+        <div class="two-col">
+          <div class="card">
+            <div style="font-size:13px;font-weight:600;color:var(--text1);margin-bottom:14px">Route configuration</div>
+            <div class="form-group"><label class="form-label">Route name</label><input class="form-input" value="North Pier → East Port"></div>
+            <div class="form-row">
+              <div class="form-group"><label class="form-label">Departure terminal</label><input class="form-input" value="North Pier"></div>
+              <div class="form-group"><label class="form-label">Arrival terminal</label><input class="form-input" value="East Port"></div>
+            </div>
+            <div class="form-row">
+              <div class="form-group"><label class="form-label">Duration (min)</label><input class="form-input" type="number" value="45"></div>
+              <div class="form-group"><label class="form-label">Max capacity</label><input class="form-input" type="number" value="250"></div>
+            </div>
+            <div class="form-row">
+              <div class="form-group"><label class="form-label">Fare (₹) — General</label><input class="form-input" type="number" value="80"></div>
+              <div class="form-group"><label class="form-label">Fare (₹) — Concession</label><input class="form-input" type="number" value="40"></div>
+            </div>
+            <div style="display:flex;gap:8px">
+              <button class="btn btn-primary btn-sm">Save route</button>
+              <button class="btn btn-sm">Reset</button>
+            </div>
+          </div>
+          <div class="card">
+            <div style="font-size:13px;font-weight:600;color:var(--text1);margin-bottom:14px">System settings</div>
+            <div id="settings-list"></div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<!-- New Booking Modal -->
+<div class="modal-overlay" id="booking-modal" onclick="bgClose(event,'booking-modal')">
+  <div class="modal">
+    <div class="modal-title">New passenger booking</div>
+    <div class="form-row">
+      <div class="form-group"><label class="form-label">First name</label><input class="form-input" placeholder="Ravi"></div>
+      <div class="form-group"><label class="form-label">Last name</label><input class="form-input" placeholder="Mohanty"></div>
+    </div>
+    <div class="form-group"><label class="form-label">Mobile number</label><input class="form-input" placeholder="+91 98765 43210"></div>
+    <div class="form-row">
+      <div class="form-group"><label class="form-label">Route</label>
+        <select class="form-input"><option>North Pier → East Port</option><option>North Pier → West Bay</option><option>East Port → West Bay</option><option>West Bay → North Pier</option></select>
+      </div>
+      <div class="form-group"><label class="form-label">Date</label><input class="form-input" type="date"></div>
+    </div>
+    <div class="form-row">
+      <div class="form-group"><label class="form-label">Ticket type</label>
+        <select class="form-input"><option>General</option><option>Senior / Disabled</option><option>Monthly pass</option></select>
+      </div>
+      <div class="form-group"><label class="form-label">Passengers</label><input class="form-input" type="number" value="1" min="1" max="10"></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-sm" onclick="closeModal('booking-modal')">Cancel</button>
+      <button class="btn btn-primary btn-sm" onclick="confirmBooking()">Confirm booking</button>
+    </div>
+  </div>
+</div>
+
+<!-- Invite User Modal -->
+<div class="modal-overlay" id="user-modal" onclick="bgClose(event,'user-modal')">
+  <div class="modal">
+    <div class="modal-title">Invite user</div>
+    <div class="form-row">
+      <div class="form-group"><label class="form-label">First name</label><input class="form-input" placeholder="Name"></div>
+      <div class="form-group"><label class="form-label">Last name</label><input class="form-input" placeholder="Surname"></div>
+    </div>
+    <div class="form-group"><label class="form-label">Email</label><input class="form-input" type="email" placeholder="user@ferryops.in"></div>
+    <div class="form-group"><label class="form-label">Role</label>
+      <select class="form-input"><option>Staff</option><option>Ops Staff</option><option>Admin</option><option>User</option></select>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-sm" onclick="closeModal('user-modal')">Cancel</button>
+      <button class="btn btn-primary btn-sm" onclick="closeModal('user-modal')">Send invite</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const ferries=[
+  {name:"MV Mahanadi",route:"North Pier → East Port",status:"En route",cap:250,pax:212,eta:"14:35",sc:"#1db886"},
+  {name:"MV Chilika",route:"East Port → West Bay",status:"Docked",cap:180,pax:0,eta:"15:10",sc:"#4a7cff"},
+  {name:"MV Daya",route:"North Pier → West Bay",status:"En route",cap:200,pax:188,eta:"14:52",sc:"#1db886"},
+  {name:"MV Rushikulya",route:"West Bay → North Pier",status:"En route",cap:150,pax:91,eta:"15:04",sc:"#1db886"},
+  {name:"MV Subarnarekha",route:"North Pier → East Port",status:"Maintenance",cap:250,pax:0,eta:"—",sc:"#f5a623"},
+  {name:"MV Brahmani",route:"East Port → North Pier",status:"En route",cap:200,pax:156,eta:"14:48",sc:"#1db886"},
+];
+
+const alerts=[
+  {level:"critical",title:"High capacity — MV Daya",body:"94% full on North Pier → West Bay. Consider deploying relief vessel.",time:"2 min ago",color:"#e84545"},
+  {level:"warning",title:"Maintenance overdue — MV Subarnarekha",body:"Scheduled service passed by 3 days. Vessel grounded pending inspection.",time:"1 hr ago",color:"#f5a623"},
+  {level:"info",title:"Weather advisory",body:"Moderate swells expected 17:00–20:00. Monitor East Port routes closely.",time:"3 hr ago",color:"#4a7cff"},
+  {level:"info",title:"System update scheduled",body:"Server maintenance window: 02:00–03:00 tonight. Minimal service disruption.",time:"5 hr ago",color:"#9b72ff"},
+];
+
+let allBookings=[
+  {id:"BK-3841",name:"Priya Sahoo",route:"North Pier → East Port",ferry:"MV Mahanadi",date:"30 Mar",pax:2,status:"Confirmed",sc:"#1db886"},
+  {id:"BK-3840",name:"Arjun Nayak",route:"North Pier → West Bay",ferry:"MV Daya",date:"30 Mar",pax:1,status:"Confirmed",sc:"#1db886"},
+  {id:"BK-3839",name:"Meera Panda",route:"East Port → West Bay",ferry:"MV Chilika",date:"30 Mar",pax:4,status:"Pending",sc:"#f5a623"},
+  {id:"BK-3838",name:"Sanjay Das",route:"West Bay → North Pier",ferry:"MV Rushikulya",date:"30 Mar",pax:1,status:"Confirmed",sc:"#1db886"},
+  {id:"BK-3837",name:"Kavita Biswal",route:"North Pier → East Port",ferry:"MV Brahmani",date:"29 Mar",pax:2,status:"Cancelled",sc:"#e84545"},
+  {id:"BK-3836",name:"Deepak Rath",route:"East Port → North Pier",ferry:"MV Brahmani",date:"29 Mar",pax:3,status:"Confirmed",sc:"#1db886"},
+  {id:"BK-3835",name:"Sunita Behera",route:"North Pier → West Bay",ferry:"MV Daya",date:"29 Mar",pax:1,status:"Pending",sc:"#f5a623"},
+];
+let bookingFilter={status:'all',search:''};
+
+const users=[
+  {initials:"AD",name:"Aditya Dev",role:"Admin",email:"aditya@ferryops.in",color:"#4a7cff"},
+  {initials:"RP",name:"Rekha Patnaik",role:"Ops Staff",email:"rekha@ferryops.in",color:"#1db886"},
+  {initials:"SM",name:"Suresh Mahanta",role:"Staff",email:"suresh@ferryops.in",color:"#9b72ff"},
+  {initials:"PM",name:"Pooja Mishra",role:"Staff",email:"pooja@ferryops.in",color:"#f5a623"},
+  {initials:"GT",name:"Girish Tripathy",role:"User",email:"girish@gmail.com",color:"#e84545"},
+];
+
+const settings=[
+  {label:"Real-time alerts",on:true},{label:"Capacity warnings",on:true},
+  {label:"SMS notifications",on:false},{label:"PWA offline mode",on:true},{label:"Auto-reassign on delay",on:false},
+];
+
+function capColor(pct){return pct>85?"#e84545":pct>65?"#f5a623":"#1db886"}
+
+function renderFerryDash(){
+  document.getElementById('ferry-list-dash').innerHTML=ferries.slice(0,4).map(f=>{
+    const pct=f.pax?Math.round(f.pax/f.cap*100):0;
+    return `<div class="ferry-row">
+      <div><div class="ferry-name">${f.name}</div><div class="ferry-route">${f.route}</div></div>
+      <div class="ferry-info">
+        ${f.pax?`<div class="cap-bar-wrap"><div class="cap-bar-bg"><div class="cap-bar-fill" style="width:${pct}%;background:${capColor(pct)}"></div></div></div><div class="cap-pct" style="color:${capColor(pct)}">${pct}%</div>`:''}
+        <span class="badge" style="background:${f.sc}22;color:${f.sc}">${f.status}</span>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function renderAlertDash(){
+  document.getElementById('alert-list-dash').innerHTML=alerts.slice(0,2).map(a=>`
+    <div class="alert-row" style="border-color:${a.color}">
+      <div class="alert-title" style="color:${a.color}">${a.title}</div>
+      <div class="alert-body">${a.body}</div>
+      <div class="alert-time">${a.time}</div>
+    </div>`).join('');
+}
+
+function renderFleet(){
+  document.getElementById('fleet-tbody').innerHTML=ferries.map(f=>{
+    const pct=f.pax?Math.round(f.pax/f.cap*100):0;
+    return `<tr>
+      <td>${f.name}</td>
+      <td>${f.route}</td>
+      <td><span class="badge" style="background:${f.sc}22;color:${f.sc}">${f.status}</span></td>
+      <td>${f.cap}</td>
+      <td>${f.pax||'—'}</td>
+      <td>${f.pax?`<div style="display:flex;align-items:center;gap:6px"><div style="width:60px;height:5px;background:#0f1117;border-radius:3px"><div style="width:${pct}%;height:5px;border-radius:3px;background:${capColor(pct)}"></div></div><span style="color:${capColor(pct)};font-size:11px">${pct}%</span></div>`:'—'}</td>
+      <td>${f.eta}</td>
+      <td><button class="btn btn-sm">Details</button></td>
+    </tr>`;
+  }).join('');
+}
+
+function renderBookings(){
+  let list=allBookings;
+  if(bookingFilter.status!=='all') list=list.filter(b=>b.status===bookingFilter.status);
+  if(bookingFilter.search) list=list.filter(b=>b.name.toLowerCase().includes(bookingFilter.search)||b.id.includes(bookingFilter.search));
+  document.getElementById('booking-list').innerHTML=list.length?list.map(b=>`
+    <div class="booking-row">
+      <div>
+        <div style="display:flex;gap:8px;align-items:center">
+          <span class="booking-name">${b.name}</span>
+          <span class="booking-id">${b.id}</span>
+        </div>
+        <div class="booking-detail">${b.route} · ${b.ferry} · ${b.date} · ${b.pax} pax</div>
+      </div>
+      <div style="display:flex;gap:8px;align-items:center">
+        <span class="badge" style="background:${b.sc}22;color:${b.sc}">${b.status}</span>
+        <button class="btn btn-sm">View</button>
+      </div>
+    </div>`).join(''):'<div style="text-align:center;padding:30px;color:var(--text3)">No bookings found</div>';
+}
+
+function filterByStatus(s,el){
+  bookingFilter.status=s;
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  el.classList.add('active');
+  renderBookings();
+}
+function filterBookings(v){bookingFilter.search=v.toLowerCase();renderBookings();}
+
+function renderUsers(){
+  document.getElementById('user-list').innerHTML=users.map(u=>`
+    <div class="user-row">
+      <div class="avatar" style="background:${u.color}22;color:${u.color}">${u.initials}</div>
+      <div style="flex:1">
+        <div class="user-name">${u.name}</div>
+        <div class="user-meta">${u.email}</div>
+      </div>
+      <span class="badge badge-blue">${u.role}</span>
+      <button class="btn btn-sm">Edit</button>
+    </div>`).join('');
+}
+
+function renderAlerts(){
+  document.getElementById('alert-full-list').innerHTML=alerts.map(a=>`
+    <div class="alert-row" style="border-color:${a.color};margin-bottom:8px">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start">
+        <div>
+          <div class="alert-title" style="color:${a.color}">${a.title}</div>
+          <div class="alert-body">${a.body}</div>
+          <div class="alert-time">${a.time}</div>
+        </div>
+        <button class="btn btn-sm" style="margin-left:10px;flex-shrink:0">Dismiss</button>
+      </div>
+    </div>`).join('');
+}
+
+function renderAnalytics(){
+  const days=[320,480,410,550,620,580,3241];
+  const max=Math.max(...days);
+  document.getElementById('sparkline').innerHTML=days.map((d,i)=>`
+    <div class="spark-bar" style="height:${Math.round(d/max*100)}%;opacity:${i===6?1:.65};background:${i===6?'var(--blue)':'var(--blue)'}"></div>`).join('');
+
+  document.getElementById('route-bars').innerHTML=[
+    ["N.Pier→E.Port",85],["N.Pier→W.Bay",94],["E.Port→W.Bay",62],["W.Bay→N.Pier",61],
+  ].map(([l,v])=>`<div class="mini-bar-row">
+    <div class="mini-bar-label">${l}</div>
+    <div class="mini-bar-bg"><div class="mini-bar-fill" style="width:${v}%;background:${capColor(v)}"></div></div>
+    <div class="mini-bar-val">${v}%</div>
+  </div>`).join('');
+
+  document.getElementById('ticket-bars').innerHTML=[
+    ["General",68,"#4a7cff"],["Senior/Disabled",14,"#9b72ff"],["Monthly pass",18,"#1db886"],
+  ].map(([l,v,c])=>`<div class="mini-bar-row">
+    <div class="mini-bar-label">${l}</div>
+    <div class="mini-bar-bg"><div class="mini-bar-fill" style="width:${v}%;background:${c}"></div></div>
+    <div class="mini-bar-val">${v}%</div>
+  </div>`).join('');
+
+  document.getElementById('incident-list').innerHTML=[
+    {label:"Mechanical delay",n:3,c:"#f5a623"},{label:"Weather cancellation",n:1,c:"#e84545"},
+    {label:"Capacity overflow",n:5,c:"#9b72ff"},{label:"Late departure (>10min)",n:8,c:"#4a7cff"},
+  ].map(i=>`<div style="display:flex;justify-content:space-between;font-size:12px;padding:6px 0;border-bottom:1px solid var(--border)">
+    <span style="color:var(--text2)">${i.label}</span>
+    <span style="color:${i.c};font-weight:600">${i.n}</span>
+  </div>`).join('');
+}
+
+function renderSettings(){
+  document.getElementById('settings-list').innerHTML=settings.map((s,i)=>`
+    <div class="toggle-wrap">
+      <span style="color:var(--text2);font-size:12px">${s.label}</span>
+      <div class="toggle ${s.on?'on':'off'}" onclick="toggleSetting(${i})">
+        <div class="toggle-knob"></div>
+      </div>
+    </div>`).join('');
+}
+
+function toggleSetting(i){settings[i].on=!settings[i].on;renderSettings();}
+
+function showPage(id,el){
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
+  document.getElementById('page-'+id).classList.add('active');
+  el.classList.add('active');
+}
+
+function openModal(id){document.getElementById(id).classList.add('open')}
+function closeModal(id){document.getElementById(id).classList.remove('open')}
+function bgClose(e,id){if(e.target===e.currentTarget)closeModal(id);}
+
+let bookingCounter=3842;
+function confirmBooking(){
+  bookingCounter++;
+  allBookings.unshift({
+    id:'BK-'+bookingCounter,name:"New Passenger",route:"North Pier → East Port",
+    ferry:"MV Mahanadi",date:"30 Mar",pax:1,status:"Confirmed",sc:"#1db886"
+  });
+  closeModal('booking-modal');
+  renderBookings();
+}
+
+renderFerryDash();
+renderAlertDash();
+renderFleet();
+renderBookings();
+renderUsers();
+renderAlerts();
+renderAnalytics();
+renderSettings();
+</script>
+</body>
+</html>
